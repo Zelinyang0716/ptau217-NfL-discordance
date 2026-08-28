@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NfL Residual Quantification & Endotype Classifier</title>
+    <style>
+        :root {
+            --primary-color: #1e3a8a;
+            --primary-light: #eff6ff;
+            --accent-color: #2563eb;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --border-color: #e2e8f0;
+            --radius: 10px;
+            
+            --color-low: #059669;
+            --color-low-bg: #ecfdf5;
+            --color-concordant: #2563eb;
+            --color-concordant-bg: #eff6ff;
+            --color-excess: #dc2626;
+            --color-excess-bg: #fef2f2;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 30px 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .calculator-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border-color);
+            width: 100%;
+            max-width: 760px;
+            padding: 32px;
+        }
+
+        .header {
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .header h1 {
+            font-size: 1.4rem;
+            color: var(--primary-color);
+            margin-bottom: 6px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .header p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            line-height: 1.45;
+        }
+
+        .cohort-selector {
+            display: flex;
+            background: var(--primary-light);
+            padding: 4px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            gap: 4px;
+        }
+
+        .cohort-tab {
+            flex: 1;
+            text-align: center;
+            padding: 10px 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .cohort-tab.active {
+            background: #ffffff;
+            color: var(--accent-color);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .formula-box {
+            background: #f1f5f9;
+            border-left: 4px solid var(--primary-color);
+            padding: 12px 16px;
+            border-radius: 4px;
+            font-family: "Courier New", Courier, monospace;
+            font-size: 0.82rem;
+            color: #334155;
+            margin-bottom: 24px;
+            overflow-x: auto;
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 600px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group.full-width {
+            grid-column: span 2;
+        }
+
+        @media (max-width: 600px) {
+            .form-group.full-width {
+                grid-column: span 1;
+            }
+        }
+
+        .form-group.hidden {
+            display: none;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--text-main);
+        }
+
+        .form-group .sub-label {
+            font-weight: normal;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            color: var(--text-main);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="number"]:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .unit {
+            position: absolute;
+            right: 14px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 16px;
+            padding-top: 6px;
+        }
+
+        .radio-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            font-weight: normal;
+            font-size: 0.875rem;
+        }
+
+        .results-container {
+            margin-top: 20px;
+            padding: 18px 20px;
+            background: var(--primary-color);
+            border-radius: 8px;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .result-label {
+            font-size: 0.85rem;
+            opacity: 0.9;
+        }
+
+        .result-value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .result-value.primary {
+            font-size: 1.45rem;
+            color: #93c5fd;
+        }
+
+        .divider {
+            height: 1px;
+            background: rgba(255, 255, 255, 0.15);
+            margin: 2px 0;
+        }
+
+        .eval-card {
+            margin-top: 20px;
+            border-radius: 8px;
+            padding: 18px;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+        }
+
+        .eval-card.low {
+            background-color: var(--color-low-bg);
+            border-color: var(--color-low);
+            color: #064e3b;
+        }
+
+        .eval-card.concordant {
+            background-color: var(--color-concordant-bg);
+            border-color: var(--color-concordant);
+            color: #1e3a8a;
+        }
+
+        .eval-card.excess {
+            background-color: var(--color-excess-bg);
+            border-color: var(--color-excess);
+            color: #7f1d1d;
+        }
+
+        .eval-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .eval-title {
+            font-weight: 700;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .eval-tag {
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .eval-card.low .eval-tag { background: var(--color-low); color: white; }
+        .eval-card.concordant .eval-tag { background: var(--color-concordant); color: white; }
+        .eval-card.excess .eval-tag { background: var(--color-excess); color: white; }
+
+        .eval-diff {
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+
+        .eval-desc {
+            font-size: 0.85rem;
+            line-height: 1.45;
+        }
+
+        .footer-note {
+            margin-top: 20px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-align: center;
+            line-height: 1.5;
+            background: #f1f5f9;
+            padding: 10px 14px;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="calculator-card">
+    <div class="header">
+        <h1>NfL Residual Quantification & Endotype Classifier</h1>
+        <p id="cohortDescription">
+            Calculates expected raw NfL levels using NPQ-standardized linear p-tau217, age, sex, and baseline diagnosis (ADNI Cohort).
+        </p>
+    </div>
+
+    <div class="cohort-selector">
+        <div class="cohort-tab active" id="tabAdni" onclick="switchCohort('adni')">ADNI Cohort</div>
+        <div class="cohort-tab" id="tabChase" onclick="switchCohort('chase')">CHASE Cohort</div>
+        <div class="cohort-tab" id="tabAnti" onclick="switchCohort('anti')">Anti-Amyloid Cohort</div>
+    </div>
+
+    <div class="formula-box" id="formulaDisplay">
+        NfL = 6.0369 + 0.2660 × p-tau217 + 0.0329 × Age + 0.0878 × Sex + 0.0196 × DX
+    </div>
+
+    <form id="calcForm">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="ptau">Plasma p-tau217 <span class="sub-label" id="ptauUnitLabel">(NPQ unit)</span></label>
+                <div class="input-wrapper">
+                    <input type="number" id="ptau" step="0.001" min="0.0001" value="1.50" required>
+                    <span class="unit" id="ptauUnit">NPQ</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="age">Age <span class="sub-label">(Years)</span></label>
+                <div class="input-wrapper">
+                    <input type="number" id="age" step="1" min="1" max="120" value="68" required>
+                    <span class="unit">yrs</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Sex <span class="sub-label">(Binary)</span></label>
+                <div class="radio-group">
+                    <label class="radio-label">
+                        <input type="radio" name="sex" value="1" checked> Male (1)
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="sex" value="0"> Female (0)
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group" id="dxGroup">
+                <label>Baseline Diagnosis <span class="sub-label">(DX)</span></label>
+                <div class="radio-group">
+                    <label class="radio-label">
+                        <input type="radio" name="dx" value="1" checked> Impaired (1)
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="dx" value="0"> Control (0)
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group full-width">
+                <label for="actualNfl">Observed Plasma NfL <span class="sub-label">(Optional, for residual assessment)</span></label>
+                <div class="input-wrapper">
+                    <input type="number" id="actualNfl" step="0.01" min="0.01" placeholder="e.g., 8.50">
+                    <span class="unit" id="nflUnit">NPQ</span>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <div class="results-container">
+        <div class="result-row" id="predLog2Row" style="display: none;">
+            <div class="result-label">Predicted log₂(NfL):</div>
+            <div class="result-value" id="logNflResult">--</div>
+        </div>
+        <div class="result-row">
+            <div class="result-label" id="predNflLabel">Predicted Absolute NfL:</div>
+            <div class="result-value primary" id="rawNflResult">-- <span style="font-size: 0.85rem; color:#fff;" id="outNflUnit">NPQ</span></div>
+        </div>
+    </div>
+
+    <div class="eval-card concordant" id="evalCard" style="display: none;">
+        <div class="eval-header">
+            <div class="eval-title">
+                <span id="evalGroupTitle">--</span>
+                <span class="eval-tag" id="evalTag">--</span>
+            </div>
+            <div class="eval-diff" id="evalDiff">ΔNfL = --</div>
+        </div>
+        <div class="eval-desc" id="evalDesc">--</div>
+    </div>
+
+    <div class="footer-note" id="footerNote"></div>
+</div>
+
+<script>
+    let currentCohort = 'adni';
+
+    function switchCohort(cohort) {
+        currentCohort = cohort;
+        const tabAdni = document.getElementById('tabAdni');
+        const tabChase = document.getElementById('tabChase');
+        const tabAnti = document.getElementById('tabAnti');
+        
+        const cohortDescription = document.getElementById('cohortDescription');
+        const formulaDisplay = document.getElementById('formulaDisplay');
+        const dxGroup = document.getElementById('dxGroup');
+        
+        const ptauUnitLabel = document.getElementById('ptauUnitLabel');
+        const ptauUnit = document.getElementById('ptauUnit');
+        const nflUnit = document.getElementById('nflUnit');
+        const outNflUnit = document.getElementById('outNflUnit');
+        const predLog2Row = document.getElementById('predLog2Row');
+        const predNflLabel = document.getElementById('predNflLabel');
+        const footerNote = document.getElementById('footerNote');
+
+        [tabAdni, tabChase, tabAnti].forEach(tab => tab.classList.remove('active'));
+
+        if (cohort === 'adni') {
+            tabAdni.classList.add('active');
+            dxGroup.classList.remove('hidden');
+            predLog2Row.style.display = 'none'; // Hide log2 row for ADNI
+            predNflLabel.innerText = 'Predicted Raw NfL (NPQ):';
+            
+            cohortDescription.innerText = 'Calculates expected raw NfL levels using NPQ-standardized linear p-tau217, age, sex, and baseline diagnosis (ADNI Cohort).';
+            formulaDisplay.innerHTML = 'NfL = 6.0369 + 0.2660 × p-tau217 + 0.0329 × Age + 0.0878 × Sex + 0.0196 × DX';
+            
+            ptauUnitLabel.innerText = '(NPQ unit)';
+            ptauUnit.innerText = 'NPQ';
+            nflUnit.innerText = 'NPQ';
+            outNflUnit.innerText = 'NPQ';
+            
+            footerNote.innerHTML = '<strong>ADNI Stratification Parameters:</strong><br>' +
+                'Residual Definition: ΔNfL = Observed NfL - Predicted NfL (Linear NPQ Scale)<br>' +
+                'Cutoff Boundaries: Low (&lt; -0.2750) | Concordant [-0.2750, 0.3000] | Excess (&gt; 0.3000)';
+
+        } else if (cohort === 'chase') {
+            tabChase.classList.add('active');
+            dxGroup.classList.remove('hidden');
+            predLog2Row.style.display = 'flex';
+            predNflLabel.innerText = 'Predicted Absolute NfL:';
+            
+            cohortDescription.innerText = 'Calculates expected log₂-transformed NfL levels using log₂-transformed p-tau217 (pg/mL), age, sex, and baseline diagnosis (CHASE Cohort).';
+            formulaDisplay.innerHTML = 'log₂(NfL) = 0.7688 + 0.1493 × log₂(p-tau217) + 0.0287 × Age + 0.3134 × Sex + 0.3629 × DX';
+            
+            ptauUnitLabel.innerText = '(pg/mL)';
+            ptauUnit.innerText = 'pg/mL';
+            nflUnit.innerText = 'pg/mL';
+            outNflUnit.innerText = 'pg/mL';
+            
+            footerNote.innerHTML = '<strong>CHASE Stratification Parameters:</strong><br>' +
+                'Residual Definition: Δlog₂NfL = log₂(Observed NfL) - Predicted log₂(NfL)<br>' +
+                'Cutoff Boundaries: Low (&lt; -0.5246) | Concordant [-0.5246, 0.7104] | Excess (&gt; 0.7104)';
+
+        } else if (cohort === 'anti') {
+            tabAnti.classList.add('active');
+            dxGroup.classList.add('hidden');
+            predLog2Row.style.display = 'flex';
+            predNflLabel.innerText = 'Predicted Absolute NfL:';
+            
+            cohortDescription.innerText = 'Calculates expected log₂-transformed NfL levels using log₂-transformed p-tau217 (pg/mL), age, and sex without baseline diagnosis (Anti-Amyloid Cohort).';
+            formulaDisplay.innerHTML = 'log₂(NfL) = 1.1317 + 0.1493 × log₂(p-tau217) + 0.0287 × Age + 0.3134 × Sex';
+            
+            ptauUnitLabel.innerText = '(pg/mL)';
+            ptauUnit.innerText = 'pg/mL';
+            nflUnit.innerText = 'pg/mL';
+            outNflUnit.innerText = 'pg/mL';
+            
+            footerNote.innerHTML = '<strong>Anti-Amyloid Stratification Parameters:</strong><br>' +
+                'Residual Definition: Δlog₂NfL = log₂(Observed NfL) - Predicted log₂(NfL)<br>' +
+                'Cutoff Boundaries: Low (&lt; -0.5246) | Concordant [-0.5246, 0.7104] | Excess (&gt; 0.7104)';
+        }
+
+        calculate();
+    }
+
+    function calculate() {
+        const ptauInput = parseFloat(document.getElementById('ptau').value);
+        const age = parseFloat(document.getElementById('age').value);
+        const actualNflInput = parseFloat(document.getElementById('actualNfl').value);
+        
+        const sexInputs = document.getElementsByName('sex');
+        let sex = 1;
+        for (const input of sexInputs) {
+            if (input.checked) {
+                sex = parseFloat(input.value);
+                break;
+            }
+        }
+
+        if (isNaN(ptauInput) || ptauInput <= 0 || isNaN(age)) {
+            document.getElementById('logNflResult').innerText = '--';
+            document.getElementById('rawNflResult').innerHTML = `-- <span style="font-size: 0.85rem; color:#fff;">${currentCohort === 'adni' ? 'NPQ' : 'pg/mL'}</span>`;
+            document.getElementById('evalCard').style.display = 'none';
+            return;
+        }
+
+        let predRawNfl = 0;
+        let predLog2Nfl = 0;
+
+        if (currentCohort === 'adni') {
+            const dxInputs = document.getElementsByName('dx');
+            let dx = 1;
+            for (const input of dxInputs) {
+                if (input.checked) {
+                    dx = parseFloat(input.value);
+                    break;
+                }
+            }
+            // ADNI Direct Linear Formula (Raw NPQ)
+            predRawNfl = 6.0369 + (0.2660 * ptauInput) + (0.0329 * age) + (0.0878 * sex) + (0.0196 * dx);
+            document.getElementById('rawNflResult').innerHTML = `${predRawNfl.toFixed(4)} <span style="font-size: 0.85rem; color:#fff;">NPQ</span>`;
+        } else if (currentCohort === 'chase') {
+            const log2Ptau = Math.log2(ptauInput);
+            const dxInputs = document.getElementsByName('dx');
+            let dx = 1;
+            for (const input of dxInputs) {
+                if (input.checked) {
+                    dx = parseFloat(input.value);
+                    break;
+                }
+            }
+            predLog2Nfl = 0.7688 + (0.1493 * log2Ptau) + (0.0287 * age) + (0.3134 * sex) + (0.3629 * dx);
+            predRawNfl = Math.pow(2, predLog2Nfl);
+            document.getElementById('logNflResult').innerText = predLog2Nfl.toFixed(4);
+            document.getElementById('rawNflResult').innerHTML = `${predRawNfl.toFixed(2)} <span style="font-size: 0.85rem; color:#fff;">pg/mL</span>`;
+        } else if (currentCohort === 'anti') {
+            const log2Ptau = Math.log2(ptauInput);
+            predLog2Nfl = 1.1317 + (0.1493 * log2Ptau) + (0.0287 * age) + (0.3134 * sex);
+            predRawNfl = Math.pow(2, predLog2Nfl);
+            document.getElementById('logNflResult').innerText = predLog2Nfl.toFixed(4);
+            document.getElementById('rawNflResult').innerHTML = `${predRawNfl.toFixed(2)} <span style="font-size: 0.85rem; color:#fff;">pg/mL</span>`;
+        }
+
+        // Residual Evaluation
+        const evalCard = document.getElementById('evalCard');
+        if (!isNaN(actualNflInput) && actualNflInput > 0) {
+            let delta = 0;
+            let lowCutoff = -0.2750;
+            let excessCutoff = 0.3000;
+
+            const evalGroupTitle = document.getElementById('evalGroupTitle');
+            const evalTag = document.getElementById('evalTag');
+            const evalDiff = document.getElementById('evalDiff');
+            const evalDesc = document.getElementById('evalDesc');
+
+            if (currentCohort === 'adni') {
+                // Linear residual for ADNI
+                delta = actualNflInput - predRawNfl;
+                evalDiff.innerText = `ΔNfL = ${delta > 0 ? '+' : ''}${delta.toFixed(4)} NPQ`;
+            } else {
+                // Log2 residual for CHASE / Anti-Amyloid
+                const actualLog2Nfl = Math.log2(actualNflInput);
+                delta = actualLog2Nfl - predLog2Nfl;
+                evalDiff.innerText = `Δlog₂NfL = ${delta > 0 ? '+' : ''}${delta.toFixed(4)}`;
+                lowCutoff = -0.5246;
+                excessCutoff = 0.7104;
+            }
+
+            evalCard.style.display = 'block';
+
+            if (delta < lowCutoff) {
+                evalCard.className = 'eval-card low';
+                evalGroupTitle.innerText = 'Low Discrepancy Endotype';
+                evalTag.innerText = 'Low Group';
+                evalDesc.innerText = 'Observed NfL is significantly lower than predicted by core Alzheimer pathology and demographic risks, demonstrating robust endogenous resilience against neurodegeneration and structural axonal loss.';
+            } else if (delta > excessCutoff) {
+                evalCard.className = 'eval-card excess';
+                evalGroupTitle.innerText = 'Excess Discrepancy Endotype';
+                evalTag.innerText = 'Excess Group';
+                evalDesc.innerText = 'Observed NfL significantly exceeds model predictions, establishing the presence of comorbid non-Alzheimer neurodegenerative pathologies, active neuroinflammatory processes, or accelerated axonal injury.';
+            } else {
+                evalCard.className = 'eval-card concordant';
+                evalGroupTitle.innerText = 'Concordant Endotype';
+                evalTag.innerText = 'Concordant Group';
+                evalDesc.innerText = 'Observed NfL aligns with model expectations, representing classical disease progression proportional to primary tau burden, age, and baseline clinical parameters.';
+            }
+        } else {
+            evalCard.style.display = 'none';
+        }
+    }
+
+    document.getElementById('ptau').addEventListener('input', calculate);
+    document.getElementById('age').addEventListener('input', calculate);
+    document.getElementById('actualNfl').addEventListener('input', calculate);
+    document.getElementsByName('sex').forEach(radio => radio.addEventListener('change', calculate));
+    document.getElementsByName('dx').forEach(radio => radio.addEventListener('change', calculate));
+
+    window.onload = calculate;
+</script>
+
+</body>
+</html>
