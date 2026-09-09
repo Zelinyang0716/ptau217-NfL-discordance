@@ -440,7 +440,7 @@
         if (cohort === 'adni') {
             tabAdni.classList.add('active');
             dxGroup.classList.remove('hidden');
-            predLog2Row.style.display = 'none'; // Hide log2 row for ADNI
+            predLog2Row.style.display = 'none';
             predNflLabel.innerText = 'Predicted Raw NfL (NPQ):';
             
             cohortDescription.innerText = 'Calculates expected raw NfL levels using NPQ-standardized linear p-tau217, age, sex, and baseline diagnosis (ADNI Cohort).';
@@ -462,7 +462,7 @@
             predNflLabel.innerText = 'Predicted Absolute NfL:';
             
             cohortDescription.innerText = 'Calculates expected log₂-transformed NfL levels using log₂-transformed p-tau217 (pg/mL), age, sex, and baseline diagnosis (CHASE Cohort).';
-            formulaDisplay.innerHTML = 'log₂(NfL) = 0.7688 + 0.1493 × log₂(p-tau217) + 0.0287 × Age + 0.3134 × Sex + 0.3629 × DX';
+            formulaDisplay.innerHTML = 'log₂(NfL) = 0.7455 + 0.1454 × log₂(p-tau217) + 0.0289 × Age + 0.3197 × Sex + 0.3795 × DX';
             
             ptauUnitLabel.innerText = '(pg/mL)';
             ptauUnit.innerText = 'pg/mL';
@@ -479,8 +479,8 @@
             predLog2Row.style.display = 'flex';
             predNflLabel.innerText = 'Predicted Absolute NfL:';
             
-            cohortDescription.innerText = 'Calculates expected log₂-transformed NfL levels using log₂-transformed p-tau217 (pg/mL), age, and sex without baseline diagnosis (Anti-Amyloid Cohort).';
-            formulaDisplay.innerHTML = 'log₂(NfL) = 1.1317 + 0.1493 × log₂(p-tau217) + 0.0287 × Age + 0.3134 × Sex';
+            cohortDescription.innerText = 'Calculates expected log₂-transformed NfL levels using log₂-transformed p-tau217 (pg/mL), age, and sex with fixed impaired status DX=1 (Anti-Amyloid Cohort).';
+            formulaDisplay.innerHTML = 'log₂(NfL) = 0.7455 + 0.1454 × log₂(p-tau217) + 0.0289 × Age + 0.3197 × Sex + 0.3795 × (1)';
             
             ptauUnitLabel.innerText = '(pg/mL)';
             ptauUnit.innerText = 'pg/mL';
@@ -488,7 +488,7 @@
             outNflUnit.innerText = 'pg/mL';
             
             footerNote.innerHTML = '<strong>Anti-Amyloid Stratification Parameters:</strong><br>' +
-                'Residual Definition: Δlog₂NfL = log₂(Observed NfL) - Predicted log₂(NfL)<br>' +
+                'Residual Definition: Δlog₂NfL = log₂(Observed NfL) - Predicted log₂(NfL) (Fixed DX = 1)<br>' +
                 'Cutoff Boundaries: Low (&lt; -0.5246) | Concordant [-0.5246, 0.7104] | Excess (&gt; 0.7104)';
         }
 
@@ -528,7 +528,6 @@
                     break;
                 }
             }
-            // ADNI Direct Linear Formula (Raw NPQ)
             predRawNfl = 6.0369 + (0.2660 * ptauInput) + (0.0329 * age) + (0.0878 * sex) + (0.0196 * dx);
             document.getElementById('rawNflResult').innerHTML = `${predRawNfl.toFixed(4)} <span style="font-size: 0.85rem; color:#fff;">NPQ</span>`;
         } else if (currentCohort === 'chase') {
@@ -541,13 +540,14 @@
                     break;
                 }
             }
-            predLog2Nfl = 0.7688 + (0.1493 * log2Ptau) + (0.0287 * age) + (0.3134 * sex) + (0.3629 * dx);
+            predLog2Nfl = 0.7455 + (0.1454 * log2Ptau) + (0.0289 * age) + (0.3197 * sex) + (0.3795 * dx);
             predRawNfl = Math.pow(2, predLog2Nfl);
             document.getElementById('logNflResult').innerText = predLog2Nfl.toFixed(4);
             document.getElementById('rawNflResult').innerHTML = `${predRawNfl.toFixed(2)} <span style="font-size: 0.85rem; color:#fff;">pg/mL</span>`;
         } else if (currentCohort === 'anti') {
             const log2Ptau = Math.log2(ptauInput);
-            predLog2Nfl = 1.1317 + (0.1493 * log2Ptau) + (0.0287 * age) + (0.3134 * sex);
+            const dx = 1; // Fixed DX = 1 for Anti-Amyloid cohort
+            predLog2Nfl = 0.7455 + (0.1454 * log2Ptau) + (0.0289 * age) + (0.3197 * sex) + (0.3795 * dx);
             predRawNfl = Math.pow(2, predLog2Nfl);
             document.getElementById('logNflResult').innerText = predLog2Nfl.toFixed(4);
             document.getElementById('rawNflResult').innerHTML = `${predRawNfl.toFixed(2)} <span style="font-size: 0.85rem; color:#fff;">pg/mL</span>`;
@@ -566,11 +566,9 @@
             const evalDesc = document.getElementById('evalDesc');
 
             if (currentCohort === 'adni') {
-                // Linear residual for ADNI
                 delta = actualNflInput - predRawNfl;
                 evalDiff.innerText = `ΔNfL = ${delta > 0 ? '+' : ''}${delta.toFixed(4)} NPQ`;
             } else {
-                // Log2 residual for CHASE / Anti-Amyloid
                 const actualLog2Nfl = Math.log2(actualNflInput);
                 delta = actualLog2Nfl - predLog2Nfl;
                 evalDiff.innerText = `Δlog₂NfL = ${delta > 0 ? '+' : ''}${delta.toFixed(4)}`;
