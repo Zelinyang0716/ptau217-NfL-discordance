@@ -235,12 +235,6 @@
             color: #93c5fd;
         }
 
-        .divider {
-            height: 1px;
-            background: rgba(255, 255, 255, 0.15);
-            margin: 2px 0;
-        }
-
         .eval-card {
             margin-top: 20px;
             border-radius: 8px;
@@ -371,10 +365,10 @@
                 <label>Baseline Diagnosis <span class="sub-label">(DX)</span></label>
                 <div class="radio-group">
                     <label class="radio-label">
-                        <input type="radio" name="dx" value="1" checked> Impaired (1)
+                        <input type="radio" name="dx" value="1" checked> MCI (1)
                     </label>
                     <label class="radio-label">
-                        <input type="radio" name="dx" value="0"> Control (0)
+                        <input type="radio" name="dx" value="0"> CN (0)
                     </label>
                 </div>
             </div>
@@ -479,7 +473,7 @@
             predLog2Row.style.display = 'flex';
             predNflLabel.innerText = 'Predicted Absolute NfL:';
             
-            cohortDescription.innerText = 'Calculates expected log₂-transformed NfL levels using log₂-transformed p-tau217 (pg/mL), age, and sex with fixed impaired status DX=1 (Anti-Amyloid Cohort).';
+            cohortDescription.innerText = 'Calculates expected log₂-transformed NfL levels using log₂-transformed p-tau217 (pg/mL), age, and sex with fixed baseline status MCI (DX=1) (Anti-Amyloid Cohort).';
             formulaDisplay.innerHTML = 'log₂(NfL) = 0.7455 + 0.1454 × log₂(p-tau217) + 0.0289 × Age + 0.3197 × Sex + 0.3795 × (1)';
             
             ptauUnitLabel.innerText = '(pg/mL)';
@@ -488,7 +482,7 @@
             outNflUnit.innerText = 'pg/mL';
             
             footerNote.innerHTML = '<strong>Anti-Amyloid Stratification Parameters:</strong><br>' +
-                'Residual Definition: Δlog₂NfL = log₂(Observed NfL) - Predicted log₂(NfL) (Fixed DX = 1)<br>' +
+                'Residual Definition: Δlog₂NfL = log₂(Observed NfL) - Predicted log₂(NfL) (Fixed DX = 1 [MCI])<br>' +
                 'Cutoff Boundaries: Low (&lt; -0.5246) | Concordant [-0.5246, 0.7104] | Excess (&gt; 0.7104)';
         }
 
@@ -546,7 +540,7 @@
             document.getElementById('rawNflResult').innerHTML = `${predRawNfl.toFixed(2)} <span style="font-size: 0.85rem; color:#fff;">pg/mL</span>`;
         } else if (currentCohort === 'anti') {
             const log2Ptau = Math.log2(ptauInput);
-            const dx = 1; // Fixed DX = 1 for Anti-Amyloid cohort
+            const dx = 1; // Fixed DX = 1 (MCI) for Anti-Amyloid cohort
             predLog2Nfl = 0.7455 + (0.1454 * log2Ptau) + (0.0289 * age) + (0.3197 * sex) + (0.3795 * dx);
             predRawNfl = Math.pow(2, predLog2Nfl);
             document.getElementById('logNflResult').innerText = predLog2Nfl.toFixed(4);
